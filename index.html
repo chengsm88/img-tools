@@ -8,7 +8,9 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   
-  <!-- HEIC2ANY (支援 iPhone HEIC/HEIF 轉換) -->
+  <!-- HEIC-TO (採用新版 libheif 1.23.7，支援 iOS 17/18/19+ 10-bit HDR HEIC/HEIF 轉換) -->
+  <script src="https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js"></script>
+  <!-- HEIC2ANY (備援解碼器) -->
   <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 
   <!-- Cropper.js (支援可視化裁切) -->
@@ -187,6 +189,7 @@
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="doc_scale_label">文件轉圖片解析度 (PDF/Word/PPT)</label>
               <select id="doc-scale-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none bg-white">
+                <option value="1.0" data-i18n="doc_scale_1x">原圖 (1x)</option>
                 <option value="1.5">標準清晰 (1.5x)</option>
                 <option value="2.0" selected>高清推薦 (2.0x)</option>
                 <option value="3.0">超清印刷 (3.0x)</option>
@@ -368,7 +371,8 @@
               <label class="block text-sm font-semibold text-slate-700" data-i18n="upscale_label">高解析度放大倍率</label>
               <span id="upscale-badge" class="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-md">2x</span>
             </div>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" onclick="selectUpscaleFactor(1)" id="btn-upscale-1" class="upscale-opt py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold hover:bg-slate-50 transition" data-i18n="upscale_1x">原圖 1x</button>
               <button type="button" onclick="selectUpscaleFactor(2)" id="btn-upscale-2" class="upscale-opt py-2 bg-emerald-50 border-2 border-emerald-500 text-emerald-700 rounded-xl text-sm font-bold transition">2x</button>
               <button type="button" onclick="selectUpscaleFactor(4)" id="btn-upscale-4" class="upscale-opt py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold hover:bg-slate-50 transition">4x</button>
               <button type="button" onclick="selectUpscaleFactor(8)" id="btn-upscale-8" class="upscale-opt py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold hover:bg-slate-50 transition">8x</button>
@@ -554,7 +558,7 @@
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
 
   <footer class="bg-white border-t border-slate-200 mt-auto py-6 text-center text-sm text-slate-500" data-i18n="footer_text">
-    ImgTools - 基於 HTML5 Canvas、Transformers.js、MediaPipe、PDF.js 與 Mammoth.js 的純本機端處理工具。無需伺服器，無隱私風險。
+    ImgTools Design By IT Simon
   </footer>
 
   <!-- 核心邏輯腳本 -->
@@ -578,7 +582,7 @@
         convert_label: '選擇輸出格式',
         convert_quality: '輸出畫質 (適用於 JPG/WEBP)',
         convert_lossless_hint: '提示：PNG / BMP 為無損格式，無法調整壓縮率，高像素相機 JPG 轉為 PNG 時檔案體積可能會明顯增大。',
-        doc_scale_label: '文件轉圖片解析度 (PDF/Word/PPT)',
+        doc_scale_label: '文件轉圖片解析度 (PDF/Word/PPT)', doc_scale_1x: '原圖 (1x)',
         compress_format_label: '壓縮輸出格式',
         compress_label: '圖片品質 (壓縮率)',
         compress_hint: '提示：數值越小檔案越小，但畫質越低。批量處理時將套用至所有圖片。',
@@ -597,7 +601,7 @@
         rmbg_feather_label: '邊緣柔和度',
         rmbg_brush_label: '手動微調畫筆', rmbg_brush_reset: '還原微調', rmbg_brush_off: '檢視', rmbg_brush_keep: '＋保留', rmbg_brush_erase: '－移除', rmbg_brush_size: '畫筆粗細',
         rmbg_compare_btn: '按住對照原圖',
-        upscale_label: '高解析度放大倍率', upscale_hint: '選定倍率後，點擊下方按鈕即可批量放大所有圖片。',
+        upscale_label: '高解析度放大倍率', upscale_1x: '原圖 1x', upscale_hint: '選定倍率後，點擊下方按鈕即可批量放大所有圖片。',
         resize_mode_label: '縮放模式', resize_mode_px: '指定像素尺寸 (px)', resize_mode_pct: '按百分比縮放 (%)',
         resize_w: '寬度 (px)', resize_h: '高度 (px)', resize_aspect: '依原圖比例自動計算高度', resize_pct_label: '縮放比例',
         rotate_label: '旋轉角度設定', rotate_left: '左旋 90°', rotate_right: '右旋 90°', rotate_hint: '可連續點擊調整角度，系統將套用至佇列中的所有圖片。',
@@ -610,7 +614,7 @@
         preview_empty_batch: '可一次選取最多 100 個檔案進行批量處理',
         batch_queue_title: '批量處理佇列', batch_add_more: '繼續新增檔案',
         status_ready: '等待處理', status_processing: '處理中...', status_done: '完成', status_error: '失敗',
-        footer_text: 'ImgTools - 基於 HTML5 Canvas、Transformers.js、MediaPipe、PDF.js 與 Mammoth.js 的純本機端處理工具。無需伺服器，無隱私風險。',
+        footer_text: 'ImgTools Design By IT Simon',
 
         t_convert_title: '格式轉換 (PDF/Word/PPT)', t_convert_desc: '批量將 PDF, Word, PPT 及 HEIC, WEBP 等轉換為 JPG / PNG。',
         t_compress_title: '壓縮圖片 (支援100張)', t_compress_desc: '批量降低檔案大小同時保持視覺品質，支援直接或 ZIP 下載。',
@@ -646,7 +650,7 @@
         convert_label: '选择输出格式',
         convert_quality: '输出画质 (适用于 JPG/WEBP)',
         convert_lossless_hint: '提示：PNG / BMP 为无损格式，无法调整压缩率，高像素相机 JPG 转为 PNG 时文件体积可能会明显增大。',
-        doc_scale_label: '文档转图片分辨率 (PDF/Word/PPT)',
+        doc_scale_label: '文档转图片分辨率 (PDF/Word/PPT)', doc_scale_1x: '原图 (1x)',
         compress_format_label: '压缩输出格式',
         compress_label: '图片质量 (压缩率)',
         compress_hint: '提示：数值越小文件越小，但画质越低。批量处理时将应用至所有图片。',
@@ -665,7 +669,7 @@
         rmbg_feather_label: '边缘柔和度',
         rmbg_brush_label: '手动微调画笔', rmbg_brush_reset: '还原微调', rmbg_brush_off: '查看', rmbg_brush_keep: '＋保留', rmbg_brush_erase: '－移除', rmbg_brush_size: '画笔粗细',
         rmbg_compare_btn: '按住对照原图',
-        upscale_label: '高分辨率放大倍率', upscale_hint: '选定倍率后，点击下方按钮即可批量放大所有图片。',
+        upscale_label: '高分辨率放大倍率', upscale_1x: '原图 1x', upscale_hint: '选定倍率后，点击下方按钮即可批量放大所有图片。',
         resize_mode_label: '缩放模式', resize_mode_px: '指定像素尺寸 (px)', resize_mode_pct: '按百分比缩放 (%)',
         resize_w: '宽度 (px)', resize_h: '高度 (px)', resize_aspect: '依原图比例自动计算高度', resize_pct_label: '缩放比例',
         rotate_label: '旋转角度设置', rotate_left: '左旋 90°', rotate_right: '右旋 90°', rotate_hint: '可连续点击调整角度，系统将应用至队列中的所有图片。',
@@ -678,7 +682,7 @@
         preview_empty_batch: '可一次选取最多 100 个文件进行批量处理',
         batch_queue_title: '批量处理队列', batch_add_more: '继续添加文件',
         status_ready: '等待处理', status_processing: '处理中...', status_done: '完成', status_error: '失败',
-        footer_text: 'ImgTools - 基于 HTML5 Canvas、Transformers.js、MediaPipe、PDF.js 与 Mammoth.js 的纯本地端处理工具。无需服务器，无隐私风险。',
+        footer_text: 'ImgTools Design By IT Simon',
 
         t_convert_title: '格式转换 (PDF/Word/PPT)', t_convert_desc: '批量将 PDF, Word, PPT 及 HEIC, WEBP 等转换为 JPG / PNG。',
         t_compress_title: '压缩图片 (支持100张)', t_compress_desc: '批量降低文件大小同时保持视觉质量，支持直接或 ZIP 下载。',
@@ -714,7 +718,7 @@
         convert_label: 'Select Output Format',
         convert_quality: 'Output Quality (JPG/WEBP)',
         convert_lossless_hint: 'Note: PNG / BMP are lossless formats. Converting high-res camera JPGs to PNG can significantly increase file size.',
-        doc_scale_label: 'Document Render Scale (PDF/Word/PPT)',
+        doc_scale_label: 'Document Render Scale (PDF/Word/PPT)', doc_scale_1x: 'Original (1x)',
         compress_format_label: 'Output Format',
         compress_label: 'Image Quality (Compression)',
         compress_hint: 'Lower values mean smaller file size but lower quality. Applied to all images in batch.',
@@ -733,7 +737,7 @@
         rmbg_feather_label: 'Edge Softness',
         rmbg_brush_label: 'Manual Refine Brush', rmbg_brush_reset: 'Reset Edits', rmbg_brush_off: 'View', rmbg_brush_keep: '+ Keep', rmbg_brush_erase: '- Erase', rmbg_brush_size: 'Brush Size',
         rmbg_compare_btn: 'Hold to Compare Original',
-        upscale_label: 'Upscale Multiplier', upscale_hint: 'Select a multiplier and click below to batch upscale all images.',
+        upscale_label: 'Upscale Multiplier', upscale_1x: 'Original 1x', upscale_hint: 'Select a multiplier and click below to batch upscale all images.',
         resize_mode_label: 'Resize Mode', resize_mode_px: 'Fixed Pixels (px)', resize_mode_pct: 'Scale Percentage (%)',
         resize_w: 'Width (px)', resize_h: 'Height (px)', resize_aspect: 'Auto-calculate height by aspect ratio', resize_pct_label: 'Scale Percentage',
         rotate_label: 'Rotation Angle', rotate_left: 'Rotate Left 90°', rotate_right: 'Rotate Right 90°', rotate_hint: 'Click repeatedly to adjust angle; applies to all queued images.',
@@ -811,6 +815,78 @@
       const sizes = ['B', 'KB', 'MB', 'GB'];
       const i = Math.floor(Math.log(bytes) / Math.log(k));
       return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+    }
+
+    // 強韌的 HEIC/HEIF 解碼輔助函式：支援原生解碼、新版 heic-to (libheif 1.23.7) 與 heic2any 備援
+    async function decodeHeicIfNeeded(file) {
+      const lowerName = (file.name || '').toLowerCase();
+      let isHeic =
+        file.type === 'image/heic' ||
+        file.type === 'image/heif' ||
+        lowerName.endsWith('.heic') ||
+        lowerName.endsWith('.heif');
+
+      // 若瀏覽器未提供副檔名或 MIME，透過 heic-to 檔案頭魔數偵測
+      if (!isHeic && typeof HeicTo !== 'undefined' && typeof HeicTo.isHeic === 'function') {
+        try {
+          isHeic = await HeicTo.isHeic(file);
+        } catch (_) {}
+      }
+
+      if (!isHeic) return file;
+
+      // 1. 先嘗試瀏覽器原生解碼 (Safari / macOS / iOS 或被改名為 .heic 的 JPG/PNG)
+      if (typeof createImageBitmap === 'function') {
+        try {
+          const bitmap = await createImageBitmap(file);
+          bitmap.close();
+          return file;
+        } catch (_) {
+          // 瀏覽器不支援原生 HEIC，改由 WASM 解碼器處理
+        }
+      }
+
+      // 2. 優先使用新版 heic-to (libheif 1.23.7，支援 iOS 17/18/19+ HDR HEIC)
+      if (typeof HeicTo !== 'undefined') {
+        try {
+          return await HeicTo({
+            blob: file,
+            type: 'image/png',
+            quality: 1
+          });
+        } catch (err) {
+          console.warn('heic-to PNG decode failed, retrying JPEG...', err);
+          try {
+            return await HeicTo({
+              blob: file,
+              type: 'image/jpeg',
+              quality: 0.95
+            });
+          } catch (err2) {
+            console.warn('heic-to JPEG decode failed, falling back to heic2any...', err2);
+          }
+        }
+      }
+
+      // 3. 備援：使用 heic2any
+      if (typeof heic2any !== 'undefined') {
+        try {
+          const converted = await heic2any({
+            blob: file,
+            toType: 'image/jpeg',
+            quality: 0.95
+          });
+          return Array.isArray(converted) ? converted[0] : converted;
+        } catch (err) {
+          // ERR_USER (code 1): 檔案本身已經是瀏覽器可直接讀取的 JPG/PNG
+          if (err && (err.code === 1 || String(err.message || '').includes('already browser readable'))) {
+            return file;
+          }
+          throw new Error(`HEIC 解碼失敗：${(err && err.message) || err}`);
+        }
+      }
+
+      throw new Error('無法載入 HEIC 解碼器，請確認網路連線後重試');
     }
 
     // =========================================================================
@@ -1149,14 +1225,15 @@
         window.selectUpscaleFactor = function(factor) {
           appState.batchUpscaleFactor = factor;
           const badge = document.getElementById('upscale-badge');
-          if (badge) badge.textContent = factor + 'x';
-          [2, 4, 8].forEach(f => {
+          if (badge) badge.textContent = factor === 1 ? t('upscale_1x') : (factor + 'x');
+          [1, 2, 4, 8].forEach(f => {
             const btn = document.getElementById(`btn-upscale-${f}`);
             if (!btn) return;
+            const sizeCls = f === 1 ? 'text-xs sm:text-sm' : 'text-sm';
             if (f === factor) {
-              btn.className = 'upscale-opt py-2 bg-emerald-50 border-2 border-emerald-500 text-emerald-700 rounded-xl text-sm font-bold transition';
+              btn.className = `upscale-opt py-2 bg-emerald-50 border-2 border-emerald-500 text-emerald-700 rounded-xl ${sizeCls} font-bold transition`;
             } else {
-              btn.className = 'upscale-opt py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold hover:bg-slate-50 transition';
+              btn.className = `upscale-opt py-2 bg-white border border-slate-200 rounded-xl ${sizeCls} font-semibold hover:bg-slate-50 transition`;
             }
           });
         };
@@ -1286,14 +1363,7 @@
           document.getElementById('ai-rmbg-error-box').classList.add('hide');
 
           try {
-            let imageBlob = file;
-            const fileName = file.name.toLowerCase();
-            if (file.type === 'image/heic' || file.type === 'image/heif' || fileName.endsWith('.heic') || fileName.endsWith('.heif')) {
-              if (typeof heic2any !== 'undefined') {
-                const convertedBlob = await heic2any({ blob: file, toType: 'image/png' });
-                imageBlob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
-              }
-            }
+            const imageBlob = await decodeHeicIfNeeded(file);
 
             const reader = new FileReader();
             reader.onload = (event) => {
@@ -2558,14 +2628,7 @@
 
         // 單張圖片批量處理核心
         async function processSingleFileForBatch(file, toolId, options) {
-          let imageBlob = file;
-          const lowerName = file.name.toLowerCase();
-          if (file.type === 'image/heic' || file.type === 'image/heif' || lowerName.endsWith('.heic') || lowerName.endsWith('.heif')) {
-            if (typeof heic2any !== 'undefined') {
-              const converted = await heic2any({ blob: file, toType: 'image/png' });
-              imageBlob = Array.isArray(converted) ? converted[0] : converted;
-            }
-          }
+          const imageBlob = await decodeHeicIfNeeded(file);
 
           const objectUrl = URL.createObjectURL(imageBlob);
           try {
